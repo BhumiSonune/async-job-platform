@@ -1,0 +1,113 @@
+{
+  "id": null,
+  "uid": "async-jobs-overview",
+  "title": "Asynchronous Job Processing Platform Overview",
+  "tags": ["rabbitmq", "celery", "fastapi", "postgresql", "cloudops"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Completed Jobs",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "async_jobs_total{status=\"COMPLETED\"}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active Queue Depth",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "targets": [{ "expr": "rabbitmq_queue_messages_ready{queue=\"jobs_queue\"}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 10 }, { "color": "red", "value": 50 }] } } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Dead Letter Queue (DLQ)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "targets": [{ "expr": "rabbitmq_queue_messages_ready{queue=\"jobs_dlq\"}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 5 }] } } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active Workers",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "targets": [{ "expr": "rabbitmq_queue_consumers{queue=\"jobs_queue\"}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } } }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Total Retries & Redeliveries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+      "targets": [{ "expr": "async_job_retries_total", "refId": "A" }],
+      "fieldConfig": { "defaults": { "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Avg Execution Latency",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+      "targets": [{ "expr": "async_job_duration_seconds_avg", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "s", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "yellow", "value": 5 }] } } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RabbitMQ Queue Depth & In-Flight Messages",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "expr": "rabbitmq_queue_messages_ready{queue=\"jobs_queue\"}", "legendFormat": "Ready (jobs_queue)", "refId": "A" },
+        { "expr": "rabbitmq_queue_messages_unacked{queue=\"jobs_queue\"}", "legendFormat": "Unacked (in-flight)", "refId": "B" },
+        { "expr": "rabbitmq_queue_messages_ready{queue=\"jobs_dlq\"}", "legendFormat": "Dead Letter (jobs_dlq)", "refId": "C" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Jobs by Status Over Time",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "async_jobs_total", "legendFormat": "{{status}}", "refId": "A" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "Jobs Breakdown by Task Type & Status",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "async_jobs_by_task_total", "legendFormat": "{{task_name}} ({{status}})", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "min": 0 } }
+    },
+    {
+      "id": 10,
+      "type": "bargauge",
+      "title": "Execution & Queue Wait Latency (Seconds)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        { "expr": "async_job_duration_seconds_avg", "legendFormat": "Avg Execution", "refId": "A" },
+        { "expr": "async_job_duration_seconds_max", "legendFormat": "Max Execution", "refId": "B" },
+        { "expr": "async_job_queue_wait_seconds_avg", "legendFormat": "Avg Queue Wait", "refId": "C" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 } }
+    }
+  ]
+}
